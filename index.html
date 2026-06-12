@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Giri — Job Tracker 2026</title>
+<style>
+:root {
+  --bg:#F7F8FA;--surface:#FFFFFF;--border:#E4E7ED;--border-mid:#CDD2DC;
+  --text-primary:#1A1F2E;--text-secondary:#5A6478;--text-muted:#9BA3B5;
+  --accent:#2C3E6B;--accent-light:#EEF1F9;
+  --green:#1D9E75;--green-bg:#E8F7F2;--green-dark:#085041;
+  --amber:#C27A12;--amber-bg:#FEF5E4;
+  --red:#C0392B;--red-bg:#FDECEA;
+  --blue:#2563EB;--blue-bg:#EFF4FF;
+  --purple:#6D28D9;--purple-bg:#F3F0FF;
+  --teal:#0E7490;--teal-bg:#E0F7FA;
+  --orange:#B45309;--orange-bg:#FFFBEB;
+  --gray:#5A6478;--gray-bg:#F1F3F7;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text-primary);font-size:14px;min-height:100vh;}
+
+/* AUTH SCREEN */
+.auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+.auth-card{background:var(--surface);border:0.5px solid var(--border);border-radius:16px;padding:40px 32px;text-align:center;max-width:360px;width:100%;}
+.auth-card h1{font-size:22px;font-weight:600;color:var(--text-primary);margin-bottom:8px;}
+.auth-card p{font-size:13px;color:var(--text-secondary);margin-bottom:28px;line-height:1.6;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 20px;border:0.5px solid var(--border-mid);border-radius:8px;background:var(--surface);color:var(--text-primary);font-size:14px;font-weight:500;cursor:pointer;transition:background .15s;}
+.btn-google:hover{background:var(--bg);}
+.btn-google svg{width:20px;height:20px;flex-shrink:0;}
+
+/* LOADING */
+.loading-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;flex-direction:column;gap:12px;}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-screen p{font-size:13px;color:var(--text-muted);}
+
+/* APP */
+.app-screen{display:none;}
+.shell{max-width:1000px;margin:0 auto;padding:20px 16px 48px;}
+
+/* HEADER */
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;}
+.header-left h1{font-size:20px;font-weight:600;letter-spacing:-.3px;}
+.header-left p{font-size:12px;color:var(--text-muted);margin-top:3px;}
+.header-right{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.btn-primary{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
+.btn-primary:hover{background:#1F2D50;}
+.btn-signout{background:none;border:0.5px solid var(--border-mid);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--text-secondary);cursor:pointer;}
+.btn-signout:hover{background:var(--bg);}
+.user-pill{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);}
+.user-avatar{width:24px;height:24px;border-radius:50%;border:0.5px solid var(--border);}
+
+/* NOTIFICATIONS */
+.notif-banner{margin-bottom:14px;}
+.notif-item{display:flex;align-items:center;gap:10px;border-radius:10px;padding:9px 14px;margin-bottom:6px;border:0.5px solid;}
+.notif-item.warn{background:#FFF8F0;border-color:#FCD89A;}
+.notif-item.danger{background:#FFF5F5;border-color:#FEB2B2;}
+.notif-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.notif-item.warn .notif-dot{background:var(--amber);}
+.notif-item.danger .notif-dot{background:var(--red);}
+.notif-text{font-size:12px;flex:1;color:var(--text-primary);}
+.notif-text b.warn{color:var(--amber);}
+.notif-text b.danger{color:var(--red);}
+.notif-dismiss{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:12px;padding:2px 6px;border-radius:4px;white-space:nowrap;}
+.notif-dismiss:hover{background:var(--border);color:var(--text-primary);}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px;}
+.stat-card{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:12px 14px;}
+.stat-num{font-size:24px;font-weight:600;line-height:1;}
+.stat-lbl{font-size:10px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.4px;}
+.s-total .stat-num{color:var(--accent);}
+.s-active .stat-num{color:var(--blue);}
+.s-interview .stat-num{color:var(--purple);}
+.s-offer .stat-num{color:var(--green);}
+.s-closed .stat-num{color:var(--text-muted);}
+
+/* PIPELINE */
+.pipeline{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:16px;}
+.pipeline-lbl{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px;}
+.pipeline-track{display:flex;gap:3px;height:8px;border-radius:99px;overflow:hidden;background:var(--border);}
+.pipeline-seg{height:100%;border-radius:99px;transition:flex .4s;min-width:0;}
+.pipeline-legend{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;}
+.p-item{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text-secondary);}
+.p-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+
+/* CONTROLS */
+.controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;}
+.controls select,.controls input{font-size:12px;padding:6px 10px;border-radius:7px;border:0.5px solid var(--border-mid);background:var(--surface);color:var(--text-primary);}
+.controls input{width:160px;}
+.controls input::placeholder{color:var(--text-muted);}
+.count-tag{margin-left:auto;font-size:12px;color:var(--text-muted);}
+
+/* TABLE — desktop */
+.table-wrap{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:24px;}
+table{width:100%;border-collapse:collapse;table-layout:fixed;}
+col.c-co{width:17%;}col.c-role{width:20%;}col.c-city{width:9%;}
+col.c-via{width:10%;}col.c-stage{width:18%;}col.c-fu{width:11%;}col.c-date{width:8%;}col.c-act{width:7%;}
+thead th{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:500;padding:10px 12px;text-align:left;border-bottom:0.5px solid var(--border);background:var(--bg);}
+tbody tr.main-row{border-bottom:0.5px solid var(--border);cursor:pointer;transition:background .1s;}
+tbody tr.main-row:hover{background:var(--bg);}
+tbody tr.main-row:last-of-type{border-bottom:none;}
+td{padding:10px 12px;vertical-align:middle;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.co-name{font-weight:500;}
+.role-txt{color:var(--text-secondary);font-size:12px;}
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;}
+.city-blr{background:var(--blue-bg);color:var(--blue);}
+.city-chn{background:var(--green-bg);color:var(--green-dark);}
+.city-wfh{background:var(--gray-bg);color:var(--gray);}
+.via-direct{background:var(--purple-bg);color:var(--purple);}
+.via-portal{background:var(--amber-bg);color:var(--amber);}
+.via-referral{background:var(--green-bg);color:var(--green-dark);}
+.via-outreach{background:var(--teal-bg);color:var(--teal);}
+.stage-sel{font-size:12px;padding:4px 22px 4px 7px;border-radius:7px;cursor:pointer;font-weight:500;width:100%;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239BA3B5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;}
+.st-applied{color:var(--blue);border:0.5px solid #BFCFFF;background-color:var(--blue-bg);}
+.st-screening{color:var(--amber);border:0.5px solid #F5D88A;background-color:var(--amber-bg);}
+.st-r1{color:var(--purple);border:0.5px solid #C4B5FD;background-color:var(--purple-bg);}
+.st-r2{color:var(--purple);border:0.5px solid #A78BFA;background-color:#EDE9FE;}
+.st-assignment{color:var(--teal);border:0.5px solid #7DD3E0;background-color:var(--teal-bg);}
+.st-final{color:var(--orange);border:0.5px solid #FCD34D;background-color:var(--orange-bg);}
+.st-offer{color:var(--green);border:0.5px solid #6EE7B7;background-color:var(--green-bg);}
+.st-negotiation{color:#065F46;border:0.5px solid #34D399;background-color:#D1FAE5;}
+.st-joined{color:#065F46;border:0.5px solid #059669;background-color:#ECFDF5;}
+.st-rejected{color:var(--red);border:0.5px solid #FCA5A5;background-color:var(--red-bg);}
+.st-ghosted{color:var(--text-muted);border:0.5px solid var(--border);background-color:var(--gray-bg);}
+.st-withdrawn{color:var(--text-muted);border:0.5px solid var(--border);background-color:var(--gray-bg);}
+.st-onhold{color:var(--amber);border:0.5px solid #FCD34D;background-color:var(--orange-bg);}
+.fu-input{font-size:12px;padding:3px 6px;border-radius:6px;border:0.5px solid var(--border-mid);width:100%;color:var(--text-primary);background:var(--surface);}
+.fu-overdue{border-color:var(--red)!important;background:#FFF5F5!important;}
+.fu-soon{border-color:var(--amber)!important;background:var(--amber-bg)!important;}
+.btn-del{background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:15px;padding:2px 4px;border-radius:4px;}
+.btn-del:hover{color:var(--red);background:var(--red-bg);}
+.date-txt{font-size:12px;color:var(--text-muted);}
+
+/* NOTES ROW */
+.notes-row{display:none;}
+.notes-row.open{display:table-row;}
+.notes-row td{padding:0 12px 12px;border-bottom:0.5px solid var(--border);}
+.notes-inner{background:var(--bg);border-radius:7px;padding:10px 12px;font-size:12px;color:var(--text-secondary);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;}
+.notes-inner .edit-btn{font-size:11px;color:var(--accent);background:none;border:0.5px solid var(--border-mid);border-radius:5px;padding:2px 8px;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+
+/* MOBILE CARDS */
+.mobile-list{display:none;flex-direction:column;gap:10px;margin-bottom:24px;}
+.mob-card{background:var(--surface);border:0.5px solid var(--border);border-radius:12px;padding:14px;}
+.mob-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:8px;}
+.mob-co{font-weight:500;font-size:14px;}
+.mob-role{font-size:12px;color:var(--text-secondary);margin-top:1px;}
+.mob-badges{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.mob-stage{margin-bottom:8px;}
+.mob-fu-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.mob-fu-lbl{font-size:11px;color:var(--text-muted);white-space:nowrap;}
+.mob-fu-input{font-size:12px;padding:4px 8px;border-radius:6px;border:0.5px solid var(--border-mid);background:var(--surface);flex:1;}
+.mob-notes{font-size:12px;color:var(--text-secondary);background:var(--bg);border-radius:6px;padding:8px 10px;margin-bottom:8px;display:none;}
+.mob-notes.open{display:block;}
+.mob-footer{display:flex;justify-content:space-between;align-items:center;}
+.mob-date{font-size:11px;color:var(--text-muted);}
+.mob-actions{display:flex;gap:6px;}
+.mob-btn{font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer;border:0.5px solid var(--border-mid);background:none;color:var(--text-secondary);}
+.mob-btn.edit{color:var(--accent);}
+.mob-btn.del{color:var(--red);}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:36px;color:var(--text-muted);font-size:13px;}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;align-items:flex-end;justify-content:center;}
+.modal-bg.open{display:flex;}
+@media(min-width:600px){.modal-bg{align-items:center;}}
+.modal{background:var(--surface);border-radius:16px 16px 0 0;padding:20px 20px 32px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;}
+@media(min-width:600px){.modal{border-radius:16px;padding:24px;}}
+.modal h2{font-size:16px;font-weight:600;margin-bottom:16px;}
+.fg{display:grid;gap:10px;margin-bottom:10px;}
+.fg-2{grid-template-columns:1fr 1fr;}
+.fg-3{grid-template-columns:1fr 1fr 1fr;}
+.fg-1{grid-template-columns:1fr;}
+.form-field label{font-size:12px;color:var(--text-secondary);display:block;margin-bottom:3px;font-weight:500;}
+.form-field input,.form-field select,.form-field textarea{width:100%;font-size:13px;padding:8px 10px;border:0.5px solid var(--border-mid);border-radius:7px;background:var(--surface);color:var(--text-primary);}
+.form-field textarea{height:68px;resize:vertical;}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+.btn-cancel{background:none;border:0.5px solid var(--border-mid);border-radius:7px;padding:8px 16px;font-size:13px;cursor:pointer;color:var(--text-secondary);}
+.btn-save{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:8px 20px;font-size:13px;font-weight:500;cursor:pointer;}
+
+/* SUGGESTED */
+.sugg-section{margin-top:4px;}
+.sugg-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:4px;}
+.sugg-hdr h2{font-size:14px;font-weight:600;}
+.sugg-hdr span{font-size:11px;color:var(--text-muted);}
+.sugg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;}
+.sugg-card{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:11px 13px;cursor:pointer;transition:border-color .15s;}
+.sugg-card:hover{border-color:var(--accent);}
+.sugg-card.is-applied{border-color:var(--green);background:var(--green-bg);}
+.sugg-card.is-withdrawn{border-color:var(--border-mid);background:var(--gray-bg);opacity:.7;}
+.sugg-co{font-size:13px;font-weight:500;margin-bottom:2px;}
+.sugg-role{font-size:11px;color:var(--text-secondary);margin-bottom:5px;}
+.sugg-tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px;}
+.sugg-tag{font-size:10px;padding:2px 6px;border-radius:99px;}
+.tag-blr{background:var(--blue-bg);color:var(--blue);}
+.tag-chn{background:var(--green-bg);color:var(--green-dark);}
+.tag-wfh{background:var(--gray-bg);color:var(--gray);}
+.tag-t1{background:var(--green-bg);color:var(--green-dark);}
+.tag-t2{background:var(--amber-bg);color:var(--amber);}
+.sugg-status{font-size:11px;font-weight:500;}
+.sugg-status.applied{color:var(--green);}
+.sugg-status.withdrawn{color:var(--text-muted);}
+.quick-add-btn{font-size:11px;color:var(--accent);background:none;border:0.5px solid var(--border-mid);border-radius:6px;padding:3px 8px;cursor:pointer;}
+.quick-add-btn:hover{background:var(--accent-light);border-color:var(--accent);}
+
+/* SYNC STATUS */
+.sync-dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px;}
+.sync-ok{background:var(--green);}
+.sync-saving{background:var(--amber);}
+.sync-err{background:var(--red);}
+.sync-label{font-size:11px;color:var(--text-muted);display:flex;align-items:center;}
+
+@media(max-width:700px){
+  .stats{grid-template-columns:repeat(3,1fr);}
+  .s-interview,.s-offer{display:none;}
+  .table-wrap{display:none;}
+  .mobile-list{display:flex;}
+  .fg-3{grid-template-columns:1fr 1fr;}
+  .controls input{width:130px;}
+}
+@media(max-width:400px){
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .s-closed{display:none;}
+  .fg-2{grid-template-columns:1fr;}
+  .fg-3{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loading-screen">
+  <div class="spinner"></div>
+  <p>Loading your tracker...</p>
+</div>
+
+<!-- AUTH -->
+<div class="auth-screen" id="auth-screen" style="display:none">
+  <div class="auth-card">
+    <h1>Job Tracker 2026</h1>
+    <p>Giridaraa Prasath · Ops / Business Ops / HRBP<br>Sign in to access your applications from any device.</p>
+    <button class="btn-google" onclick="signIn()">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 2.9l5.7-5.7C34.5 6.5 29.5 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.5 16 19 12 24 12c3.1 0 5.8 1.1 8 2.9l5.7-5.7C34.5 6.5 29.5 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.1l-6.2-5.2C29.3 35.5 26.8 36 24 36c-5.2 0-9.6-3.3-11.3-8H6.4C9.7 35.7 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.2 5.2C37.2 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg>
+      Sign in with Google
+    </button>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app-screen" id="app-screen">
+<div class="shell">
+
+  <div class="header">
+    <div class="header-left">
+      <h1>Job Search — 2026</h1>
+      <p>Ops · Business Ops · Strategy & Ops · HRBP</p>
+    </div>
+    <div class="header-right">
+      <span class="sync-label"><span class="sync-dot sync-ok" id="sync-dot"></span><span id="sync-label">Synced</span></span>
+      <div class="user-pill"><img class="user-avatar" id="user-avatar" src="" alt=""><span id="user-name"></span></div>
+      <button class="btn-signout" onclick="signOut()">Sign out</button>
+      <button class="btn-primary" onclick="openModal()">+ Add</button>
+    </div>
+  </div>
+
+  <div class="notif-banner" id="notif-banner"></div>
+
+  <div class="stats">
+    <div class="stat-card s-total"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Total</div></div>
+    <div class="stat-card s-active"><div class="stat-num" id="s-active">0</div><div class="stat-lbl">In pipeline</div></div>
+    <div class="stat-card s-interview"><div class="stat-num" id="s-interview">0</div><div class="stat-lbl">Interviews</div></div>
+    <div class="stat-card s-offer"><div class="stat-num" id="s-offer">0</div><div class="stat-lbl">Offers</div></div>
+    <div class="stat-card s-closed"><div class="stat-num" id="s-closed">0</div><div class="stat-lbl">Closed</div></div>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipeline-lbl">Pipeline overview</div>
+    <div class="pipeline-track">
+      <div class="pipeline-seg" id="ps-a" style="background:#2563EB"></div>
+      <div class="pipeline-seg" id="ps-i" style="background:#6D28D9"></div>
+      <div class="pipeline-seg" id="ps-f" style="background:#C27A12"></div>
+      <div class="pipeline-seg" id="ps-o" style="background:#1D9E75"></div>
+      <div class="pipeline-seg" id="ps-c" style="background:#E4E7ED"></div>
+    </div>
+    <div class="pipeline-legend">
+      <div class="p-item"><div class="p-dot" style="background:#2563EB"></div>Applied/Screening</div>
+      <div class="p-item"><div class="p-dot" style="background:#6D28D9"></div>Interviews</div>
+      <div class="p-item"><div class="p-dot" style="background:#C27A12"></div>Final</div>
+      <div class="p-item"><div class="p-dot" style="background:#1D9E75"></div>Offer/Joined</div>
+      <div class="p-item"><div class="p-dot" style="background:#CBD5E0"></div>Closed</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search-input" placeholder="Search..." oninput="render()">
+    <select onchange="render()" id="fil-city">
+      <option value="">All cities</option>
+      <option>Bengaluru</option><option>Chennai</option><option>WFH</option>
+    </select>
+    <select onchange="render()" id="fil-stage">
+      <option value="">All stages</option>
+      <option value="applied">Applied</option>
+      <option value="screening">Screening</option>
+      <option value="r1">Round 1</option>
+      <option value="r2">Round 2</option>
+      <option value="assignment">Assignment</option>
+      <option value="final">Final round</option>
+      <option value="offer">Offer</option>
+      <option value="negotiation">Negotiating</option>
+      <option value="joined">Joined</option>
+      <option value="rejected">Rejected</option>
+      <option value="ghosted">No response</option>
+      <option value="withdrawn">Withdrawn</option>
+      <option value="onhold">On hold</option>
+    </select>
+    <select onchange="render()" id="fil-fu">
+      <option value="">All follow-ups</option>
+      <option value="overdue">Overdue</option>
+      <option value="today">Due today</option>
+      <option value="soon">Due in 3 days</option>
+    </select>
+    <span class="count-tag" id="count-tag"></span>
+  </div>
+
+  <!-- DESKTOP TABLE -->
+  <div class="table-wrap">
+    <table>
+      <colgroup><col class="c-co"><col class="c-role"><col class="c-city"><col class="c-via"><col class="c-stage"><col class="c-fu"><col class="c-date"><col class="c-act"></colgroup>
+      <thead><tr><th>Company</th><th>Role</th><th>City</th><th>Via</th><th>Stage</th><th>Follow-up</th><th>Applied</th><th></th></tr></thead>
+      <tbody id="app-body"></tbody>
+    </table>
+    <div class="empty-state" id="empty-state" style="display:none">No applications match your filters.</div>
+  </div>
+
+  <!-- MOBILE CARDS -->
+  <div class="mobile-list" id="mobile-list"></div>
+
+  <!-- SUGGESTED -->
+  <div class="sugg-section">
+    <div class="sugg-hdr">
+      <h2>Companies to target</h2>
+      <span>Tap to open careers page</span>
+    </div>
+    <div class="sugg-grid" id="sugg-grid"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modal-bg" onclick="bgClose(event)">
+  <div class="modal">
+    <h2 id="modal-title">Add application</h2>
+    <div class="fg fg-2">
+      <div class="form-field"><label>Company *</label><input id="f-co" placeholder="e.g. IndiQube"></div>
+      <div class="form-field"><label>Role *</label><input id="f-role" placeholder="e.g. Operations Manager"></div>
+    </div>
+    <div class="fg fg-3">
+      <div class="form-field"><label>City</label>
+        <select id="f-city"><option>Bengaluru</option><option>Chennai</option><option>WFH</option></select>
+      </div>
+      <div class="form-field"><label>Applied via</label>
+        <select id="f-via">
+          <option value="direct">Direct / Careers</option>
+          <option value="portal">LinkedIn / Naukri</option>
+          <option value="referral">Referral</option>
+          <option value="outreach">Cold outreach</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Stage</label>
+        <select id="f-stage-inp">
+          <option value="applied">Applied</option>
+          <option value="screening">Screening call</option>
+          <option value="r1">Round 1 interview</option>
+          <option value="r2">Round 2 interview</option>
+          <option value="assignment">Assignment / Task</option>
+          <option value="final">Final round</option>
+          <option value="offer">Offer received</option>
+          <option value="negotiation">Negotiating offer</option>
+          <option value="joined">Joined</option>
+          <option value="rejected">Rejected</option>
+          <option value="ghosted">No response</option>
+          <option value="withdrawn">Withdrawn by me</option>
+          <option value="onhold">On hold</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg fg-2">
+      <div class="form-field"><label>Date applied</label><input type="date" id="f-date"></div>
+      <div class="form-field"><label>Follow-up date</label><input type="date" id="f-followup"></div>
+    </div>
+    <div class="fg fg-2">
+      <div class="form-field"><label>Salary discussed</label><input id="f-salary" placeholder="e.g. ₹10–12 LPA"></div>
+      <div class="form-field"><label>Contact person</label><input id="f-contact" placeholder="e.g. Nishitha — Razorpay HR"></div>
+    </div>
+    <div class="fg fg-1">
+      <div class="form-field"><label>Notes / next steps</label>
+        <textarea id="f-notes" placeholder="e.g. Applied via careers page. Mentioned RTS project. Follow up by 17 Jun if no response."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveApp()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+<script>
+// ── FIREBASE INIT ──────────────────────────────────────────────────────────
+firebase.initializeApp({
+  apiKey: "AIzaSyDPSt5wtuQUkSQcBBcNwxvFQN7fIPoyWFY",
+  authDomain: "giri-job-tracker.firebaseapp.com",
+  databaseURL: "https://giri-job-tracker-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "giri-job-tracker",
+  storageBucket: "giri-job-tracker.firebasestorage.app",
+  messagingSenderId: "1024674789880",
+  appId: "1:1024674789880:web:b49f9f7e0303831980fe0d"
+});
+const auth = firebase.auth();
+const db   = firebase.database();
+let appsRef = null;
+let apps = [];
+let editId = null;
+const today = new Date(); today.setHours(0,0,0,0);
+
+// ── SEED DATA ──────────────────────────────────────────────────────────────
+const fu5 = addDaysStr(todayStr(), 5);
+const SEED = [
+  {co:'IndiQube', role:'Operations Manager', city:'Bengaluru', via:'direct', stage:'applied', date:'2026-06-12', followup:fu5, salary:'', contact:'', notes:'Applied via Work with Us careers page. Mentioned RTS, policy handbook, 37% FY26 growth story.'},
+  {co:'Razorpay', role:'Manager HRBP', city:'Bengaluru', via:'outreach', stage:'applied', date:'2026-06-12', followup:fu5, salary:'', contact:'Nishitha Kuriyas — Strategic Hiring Partner', notes:'Messaged Nishitha Kuriyas on LinkedIn. Applied via careers page. Used 3Ps framing in cover note.'},
+  {co:'Awfis', role:'Assistant Community Manager — Ops', city:'Bengaluru', via:'direct', stage:'applied', date:'2026-06-12', followup:fu5, salary:'', contact:'Saurav Jha — Sr. Manager Operations', notes:'Applied via awfis.com/careers. Connection requests sent to Saurav Jha, Suhail Rizwan, Ritika Dewangan, Sagar Jha.'},
+  {co:'Lenskart', role:'Business Operations Manager', city:'Bengaluru', via:'direct', stage:'withdrawn', date:'2026-06-12', followup:'', salary:'', contact:'', notes:'No relevant ops roles on careers page or LinkedIn. Only Product and Tech openings.'},
+  {co:'Meesho', role:'Strategy & Operations', city:'Bengaluru', via:'direct', stage:'withdrawn', date:'2026-06-12', followup:'', salary:'', contact:'', notes:'All roles are logistics/last-mile/sort centre. No business ops openings.'},
+  {co:'Groww', role:'Business Operations', city:'Bengaluru', via:'direct', stage:'withdrawn', date:'2026-06-12', followup:'', salary:'', contact:'', notes:'Only 4 openings — none relevant. Biz Ops Associate is GIFT City Gujarat only.'},
+  {co:'Wakefit', role:'Operations Manager', city:'Bengaluru', via:'direct', stage:'withdrawn', date:'2026-06-12', followup:'', salary:'', contact:'', notes:'Only 1 opening — Finance Executive. No ops roles currently.'},
+];
+
+// ── AUTH ───────────────────────────────────────────────────────────────────
+auth.onAuthStateChanged(user => {
+  if (user) {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+    document.getElementById('user-name').textContent = user.displayName?.split(' ')[0] || 'Giri';
+    document.getElementById('user-avatar').src = user.photoURL || '';
+    appsRef = db.ref('users/' + user.uid + '/apps');
+    appsRef.on('value', snap => {
+      const val = snap.val();
+      if (val) {
+        apps = Object.values(val);
+        apps.sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
+      } else {
+        // First login — seed data
+        SEED.forEach(s => {
+          const ref = appsRef.push();
+          ref.set({...s, id: ref.key, createdAt: Date.now()});
+        });
+        apps = [];
+      }
+      setSyncStatus('ok');
+      render();
+    });
+  } else {
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('app-screen').style.display = 'none';
+  }
+});
+
+function signIn() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(e => alert('Sign in failed: ' + e.message));
+}
+function signOut() {
+  if(confirm('Sign out?')) auth.signOut();
+}
+
+// ── SYNC STATUS ────────────────────────────────────────────────────────────
+function setSyncStatus(st) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  dot.className = 'sync-dot sync-' + st;
+  lbl.textContent = st==='ok'?'Synced':st==='saving'?'Saving...':'Error';
+}
+
+// ── HELPERS ────────────────────────────────────────────────────────────────
+function todayStr() { return today.toISOString().split('T')[0]; }
+function addDaysStr(s, n) { const d = new Date(s); d.setDate(d.getDate()+n); return d.toISOString().split('T')[0]; }
+function parseDate(s) { if(!s) return null; const d = new Date(s); d.setHours(0,0,0,0); return d; }
+function fmtDate(s) { if(!s) return '—'; return new Date(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+function fuCls(s) {
+  if(!s) return '';
+  const d = parseDate(s), diff = Math.floor((d-today)/86400000);
+  return diff < 0 ? 'fu-overdue' : diff <= 3 ? 'fu-soon' : '';
+}
+
+const STAGES = {
+  applied:    {label:'Applied',             cls:'st-applied',    group:'active'},
+  screening:  {label:'Screening call',      cls:'st-screening',  group:'active'},
+  r1:         {label:'Round 1 interview',   cls:'st-r1',         group:'interview'},
+  r2:         {label:'Round 2 interview',   cls:'st-r2',         group:'interview'},
+  assignment: {label:'Assignment / Task',   cls:'st-assignment', group:'interview'},
+  final:      {label:'Final round',         cls:'st-final',      group:'final'},
+  offer:      {label:'Offer received',      cls:'st-offer',      group:'offer'},
+  negotiation:{label:'Negotiating offer',   cls:'st-negotiation',group:'offer'},
+  joined:     {label:'Joined',              cls:'st-joined',     group:'offer'},
+  rejected:   {label:'Rejected',            cls:'st-rejected',   group:'closed'},
+  ghosted:    {label:'No response',         cls:'st-ghosted',    group:'closed'},
+  withdrawn:  {label:'Withdrawn by me',     cls:'st-withdrawn',  group:'closed'},
+  onhold:     {label:'On hold',             cls:'st-onhold',     group:'active'},
+};
+function stgOpts(cur) {
+  return Object.entries(STAGES).map(([v,s])=>`<option value="${v}"${cur===v?' selected':''}>${s.label}</option>`).join('');
+}
+function cityC(c){return c==='Bengaluru'?'city-blr':c==='Chennai'?'city-chn':'city-wfh';}
+function viaC(v){return {direct:'via-direct',portal:'via-portal',referral:'via-referral',outreach:'via-outreach'}[v]||'via-portal';}
+function viaL(v){return {direct:'Direct',portal:'LinkedIn/Naukri',referral:'Referral',outreach:'Outreach'}[v]||v;}
+
+// ── DB OPERATIONS ──────────────────────────────────────────────────────────
+function dbSet(id, data) {
+  setSyncStatus('saving');
+  appsRef.child(id).set(data, e => setSyncStatus(e?'err':'ok'));
+}
+function dbRemove(id) {
+  setSyncStatus('saving');
+  appsRef.child(id).remove(e => setSyncStatus(e?'err':'ok'));
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function getFiltered() {
+  const fc=document.getElementById('fil-city').value;
+  const fs=document.getElementById('fil-stage').value;
+  const ff=document.getElementById('fil-fu').value;
+  const sr=document.getElementById('search-input').value.toLowerCase();
+  return apps.filter(a=>{
+    if(fc && a.city!==fc) return false;
+    if(fs && a.stage!==fs) return false;
+    if(sr && !a.co.toLowerCase().includes(sr) && !a.role.toLowerCase().includes(sr)) return false;
+    if(ff){
+      if(!a.followup) return false;
+      const d=parseDate(a.followup), diff=Math.floor((d-today)/86400000);
+      if(ff==='overdue' && diff>=0) return false;
+      if(ff==='today' && diff!==0) return false;
+      if(ff==='soon' && (diff<0||diff>3)) return false;
+    }
+    return true;
+  });
+}
+
+function render() {
+  const filtered = getFiltered();
+  document.getElementById('count-tag').textContent = filtered.length+' of '+apps.length+' shown';
+  updateStats();
+  renderNotifs();
+  renderTable(filtered);
+  renderMobile(filtered);
+  renderSuggested();
+}
+
+function updateStats() {
+  const active   = apps.filter(a=>['applied','screening','onhold'].includes(a.stage)).length;
+  const interv   = apps.filter(a=>['r1','r2','assignment'].includes(a.stage)).length;
+  const final_   = apps.filter(a=>a.stage==='final').length;
+  const offer    = apps.filter(a=>['offer','negotiation','joined'].includes(a.stage)).length;
+  const closed   = apps.filter(a=>['rejected','ghosted','withdrawn'].includes(a.stage)).length;
+  const total    = apps.length;
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-active').textContent=active+interv+final_;
+  document.getElementById('s-interview').textContent=interv;
+  document.getElementById('s-offer').textContent=offer;
+  document.getElementById('s-closed').textContent=closed;
+  const t=total||1;
+  document.getElementById('ps-a').style.flex=active/t;
+  document.getElementById('ps-i').style.flex=interv/t;
+  document.getElementById('ps-f').style.flex=final_/t;
+  document.getElementById('ps-o').style.flex=offer/t;
+  document.getElementById('ps-c').style.flex=closed/t;
+}
+
+function renderNotifs() {
+  const active = apps.filter(a=>!['rejected','ghosted','withdrawn'].includes(a.stage));
+  const items = [];
+  active.forEach(a=>{
+    if(!a.followup) return;
+    const d=parseDate(a.followup), diff=Math.floor((d-today)/86400000);
+    if(diff<0) items.push({type:'danger', text:`<b class="danger">Overdue:</b> Follow up with <b>${a.co}</b> — ${a.role} (was due ${fmtDate(a.followup)})`, id:a.id});
+    else if(diff===0) items.push({type:'warn', text:`<b class="warn">Today:</b> Follow up with <b>${a.co}</b> — ${a.role}`, id:a.id});
+    else if(diff<=3) items.push({type:'warn', text:`<b class="warn">In ${diff} day${diff===1?'':'s'}:</b> Follow up with <b>${a.co}</b> — ${a.role} (${fmtDate(a.followup)})`, id:a.id});
+  });
+  document.getElementById('notif-banner').innerHTML = items.map(i=>`
+    <div class="notif-item ${i.type}">
+      <div class="notif-dot"></div>
+      <span class="notif-text">${i.text}</span>
+      <button class="notif-dismiss" onclick="dismissFU('${i.id}')">✓ Done</button>
+    </div>`).join('');
+}
+
+function dismissFU(id) {
+  const a = apps.find(x=>x.id===id);
+  if(a){a.followup=''; dbSet(a.id,a);}
+}
+
+function renderTable(filtered) {
+  const tbody=document.getElementById('app-body');
+  const empty=document.getElementById('empty-state');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map(a=>{
+    const stg=STAGES[a.stage]||STAGES.applied;
+    return `
+    <tr class="main-row" onclick="toggleNotes(${JSON.stringify(a.id)},event)">
+      <td><div class="co-name">${a.co}</div></td>
+      <td><div class="role-txt" title="${a.role}">${a.role}</div></td>
+      <td><span class="badge ${cityC(a.city)}">${a.city}</span></td>
+      <td><span class="badge ${viaC(a.via)}">${viaL(a.via)}</span></td>
+      <td onclick="event.stopPropagation()"><select class="stage-sel ${stg.cls}" onchange="changeStage('${a.id}',this)">${stgOpts(a.stage)}</select></td>
+      <td onclick="event.stopPropagation()"><input type="date" class="fu-input ${fuCls(a.followup)}" value="${a.followup||''}" onchange="changeFU('${a.id}',this.value)"></td>
+      <td><span class="date-txt">${fmtDate(a.date)}</span></td>
+      <td onclick="event.stopPropagation()"><button class="btn-del" onclick="delApp('${a.id}')" title="Delete">✕</button></td>
+    </tr>
+    <tr class="notes-row" id="notes-${a.id}">
+      <td colspan="8">
+        <div class="notes-inner">
+          <span style="flex:1">${a.notes||'<em>No notes.</em>'}${a.contact?' · <b>Contact:</b> '+a.contact:''}${a.salary?' · <b>Salary:</b> '+a.salary:''}</span>
+          <button class="edit-btn" onclick="editApp('${a.id}')">Edit</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMobile(filtered) {
+  const list=document.getElementById('mobile-list');
+  if(!filtered.length){list.innerHTML='<div class="empty-state">No applications match your filters.</div>';return;}
+  list.innerHTML=filtered.map(a=>{
+    const stg=STAGES[a.stage]||STAGES.applied;
+    return `
+    <div class="mob-card">
+      <div class="mob-card-top">
+        <div><div class="mob-co">${a.co}</div><div class="mob-role">${a.role}</div></div>
+        <button class="btn-del" onclick="delApp('${a.id}')">✕</button>
+      </div>
+      <div class="mob-badges">
+        <span class="badge ${cityC(a.city)}">${a.city}</span>
+        <span class="badge ${viaC(a.via)}">${viaL(a.via)}</span>
+      </div>
+      <div class="mob-stage">
+        <select class="stage-sel ${stg.cls}" style="width:100%" onchange="changeStage('${a.id}',this)">${stgOpts(a.stage)}</select>
+      </div>
+      <div class="mob-fu-row">
+        <span class="mob-fu-lbl">Follow-up:</span>
+        <input type="date" class="mob-fu-input ${fuCls(a.followup)}" value="${a.followup||''}" onchange="changeFU('${a.id}',this.value)">
+      </div>
+      <div class="mob-notes" id="mob-notes-${a.id}">${a.notes||'No notes.'}${a.contact?'<br><b>Contact:</b> '+a.contact:''}${a.salary?'<br><b>Salary:</b> '+a.salary:''}</div>
+      <div class="mob-footer">
+        <span class="mob-date">${fmtDate(a.date)}</span>
+        <div class="mob-actions">
+          <button class="mob-btn" onclick="document.getElementById('mob-notes-${a.id}').classList.toggle('open')">Notes</button>
+          <button class="mob-btn edit" onclick="editApp('${a.id}')">Edit</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const SUGGESTED=[
+  {co:'Lenskart',role:'Business Operations Manager',city:'Bengaluru',tier:1,url:'https://lenskart.com/careers'},
+  {co:'Meesho',role:'Strategy & Operations',city:'Bengaluru',tier:1,url:'https://meesho.com/careers'},
+  {co:'Wakefit',role:'Operations Manager',city:'Bengaluru',tier:1,url:'https://wakefit.co/careers'},
+  {co:'Razorpay',role:'Business Operations / HRBP',city:'Bengaluru',tier:1,url:'https://razorpay.com/jobs'},
+  {co:'Groww',role:'Business Operations',city:'Bengaluru',tier:1,url:'https://groww.in/careers'},
+  {co:'Zepto',role:'Operations Manager',city:'Bengaluru',tier:1,url:'https://www.zeptonow.com/careers'},
+  {co:'Quess Corp',role:'Senior Ops Manager',city:'Bengaluru',tier:1,url:'https://quesscorp.com/careers'},
+  {co:'Awfis',role:'Centre Operations Manager',city:'Bengaluru',tier:1,url:'https://awfis.com/careers'},
+  {co:'Scaler',role:'Operations Manager',city:'Bengaluru',tier:1,url:'https://scaler.com/careers'},
+  {co:'Simplilearn',role:'Business Operations',city:'Bengaluru',tier:1,url:'https://simplilearn.com/careers'},
+  {co:'IndiQube',role:'Operations Manager',city:'Bengaluru',tier:1,url:'https://www.indiqube.com/work-with-us'},
+  {co:'Darwinbox',role:'Business Operations',city:'Bengaluru',tier:2,url:'https://darwinbox.com/careers'},
+  {co:'Khatabook',role:'Strategy & Operations',city:'Bengaluru',tier:2,url:'https://khatabook.com/careers'},
+  {co:'Bhive Workspace',role:'Operations Manager',city:'Bengaluru',tier:2,url:'https://bhiveworkspace.com/careers'},
+  {co:'Freshworks',role:'Business Operations',city:'Chennai',tier:1,url:'https://freshworks.com/company/careers'},
+  {co:'Zoho Corp',role:'Operations Manager',city:'Chennai',tier:1,url:'https://careers.zoho.com'},
+  {co:'Chargebee',role:'Business Operations',city:'Chennai',tier:1,url:'https://chargebee.com/careers'},
+  {co:'NxtWave',role:'Operations Manager',city:'Chennai',tier:1,url:'https://nxtwave.com/careers'},
+  {co:'Chargeback Gurus',role:'Operations Manager',city:'Chennai',tier:1,url:'https://chargebackgurus.com/careers'},
+  {co:'Talasha',role:"Founder's Office Manager",city:'Chennai',tier:1,url:'https://talasha.in/careers'},
+  {co:'Matrimony.com',role:'Operations Manager',city:'Chennai',tier:2,url:'https://info.matrimony.com/careers'},
+  {co:'iD Fresh Food',role:'Operations Manager',city:'Chennai',tier:2,url:'https://idfreshfood.com/careers'},
+  {co:'Wati',role:'People Operations Lead',city:'WFH',tier:1,url:'https://wati.io/careers'},
+  {co:'Chore',role:'Strategy & Ops Generalist',city:'WFH',tier:1,url:'https://linkedin.com/company/hirechore/jobs'},
+  {co:'Valuenode',role:'Senior HR Ops Analyst',city:'WFH',tier:1,url:'https://linkedin.com/company/valuenode/jobs'},
+];
+
+function renderSuggested(){
+  const activeCos=apps.filter(a=>!['withdrawn','ghosted','rejected'].includes(a.stage)).map(a=>a.co.toLowerCase());
+  const withdrawnCos=apps.filter(a=>a.stage==='withdrawn').map(a=>a.co.toLowerCase());
+  document.getElementById('sugg-grid').innerHTML=SUGGESTED.map(s=>{
+    const cl=s.co.toLowerCase();
+    const isA=activeCos.includes(cl), isW=!isA&&withdrawnCos.includes(cl);
+    const cityT=s.city==='Bengaluru'?'<span class="sugg-tag tag-blr">Bengaluru</span>':s.city==='Chennai'?'<span class="sugg-tag tag-chn">Chennai</span>':'<span class="sugg-tag tag-wfh">WFH</span>';
+    const tierT=s.tier===1?'<span class="sugg-tag tag-t1">Tier 1</span>':'<span class="sugg-tag tag-t2">Tier 2</span>';
+    const st=isA?'<div class="sugg-status applied">✓ Applied / In pipeline</div>':isW?'<div class="sugg-status withdrawn">— No relevant roles found</div>':`<button class="quick-add-btn" onclick="event.stopPropagation();openModal({co:'${s.co}',role:'${s.role}',city:'${s.city}'})">+ Quick add</button>`;
+    return `<div class="sugg-card ${isA?'is-applied':isW?'is-withdrawn':''}" onclick="window.open('${s.url}','_blank')">
+      <div class="sugg-co">${s.co}</div><div class="sugg-role">${s.role}</div>
+      <div class="sugg-tags">${cityT}${tierT}</div>${st}</div>`;
+  }).join('');
+}
+
+// ── INTERACTIONS ───────────────────────────────────────────────────────────
+function toggleNotes(id,e){
+  const tag = e.target.tagName;
+  if(tag==='SELECT'||tag==='INPUT'||tag==='BUTTON'||tag==='OPTION') return;
+  if(e.target.closest('select')||e.target.closest('input')||e.target.closest('button')) return;
+  const row = document.getElementById('notes-'+id);
+  if(row) row.classList.toggle('open');
+}
+
+function changeStage(id,sel){
+  const a=apps.find(x=>x.id===id); if(!a) return;
+  a.stage=sel.value;
+  const stgCls=(STAGES[sel.value]||STAGES.applied).cls;
+  sel.className='stage-sel '+stgCls;
+  // Force style update on PC browsers
+  sel.style.cssText='';
+  dbSet(a.id,a);
+  updateStats(); renderNotifs(); renderSuggested();
+}
+
+function changeFU(id,val){
+  const a=apps.find(x=>x.id===id); if(!a) return;
+  a.followup=val; dbSet(a.id,a); renderNotifs();
+}
+
+function delApp(id){
+  if(!confirm('Remove this application?')) return;
+  apps=apps.filter(x=>x.id!==id);
+  dbRemove(id); render();
+}
+
+function openModal(pre){
+  editId=null;
+  document.getElementById('modal-title').textContent='Add application';
+  document.getElementById('f-co').value=pre?.co||'';
+  document.getElementById('f-role').value=pre?.role||'';
+  document.getElementById('f-city').value=pre?.city||'Bengaluru';
+  document.getElementById('f-via').value='direct';
+  document.getElementById('f-stage-inp').value='applied';
+  document.getElementById('f-date').value=todayStr();
+  document.getElementById('f-followup').value=addDaysStr(todayStr(),5);
+  document.getElementById('f-salary').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('f-contact').value='';
+  document.getElementById('modal-bg').classList.add('open');
+  setTimeout(()=>document.getElementById('f-co').focus(),100);
+}
+
+function editApp(id){
+  const a=apps.find(x=>x.id===id); if(!a) return;
+  editId=id;
+  document.getElementById('modal-title').textContent='Edit application';
+  document.getElementById('f-co').value=a.co;
+  document.getElementById('f-role').value=a.role;
+  document.getElementById('f-city').value=a.city;
+  document.getElementById('f-via').value=a.via;
+  document.getElementById('f-stage-inp').value=a.stage;
+  document.getElementById('f-date').value=a.date;
+  document.getElementById('f-followup').value=a.followup||'';
+  document.getElementById('f-salary').value=a.salary||'';
+  document.getElementById('f-notes').value=a.notes||'';
+  document.getElementById('f-contact').value=a.contact||'';
+  document.getElementById('modal-bg').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal-bg').classList.remove('open');}
+function bgClose(e){if(e.target===document.getElementById('modal-bg'))closeModal();}
+
+function saveApp(){
+  const co=document.getElementById('f-co').value.trim();
+  const role=document.getElementById('f-role').value.trim();
+  if(!co||!role){alert('Company and role are required.');return;}
+  const data={
+    co,role,
+    city:document.getElementById('f-city').value,
+    via:document.getElementById('f-via').value,
+    stage:document.getElementById('f-stage-inp').value,
+    date:document.getElementById('f-date').value,
+    followup:document.getElementById('f-followup').value,
+    salary:document.getElementById('f-salary').value.trim(),
+    notes:document.getElementById('f-notes').value.trim(),
+    contact:document.getElementById('f-contact').value.trim(),
+  };
+  if(editId){
+    const a=apps.find(x=>x.id===editId);
+    if(a){Object.assign(a,data);dbSet(a.id,a);}
+  } else {
+    const ref=appsRef.push();
+    const newApp={...data,id:ref.key,createdAt:Date.now()};
+    apps.unshift(newApp);
+    ref.set(newApp,e=>setSyncStatus(e?'err':'ok'));
+  }
+  closeModal(); render();
+}
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+</script>
+</body>
+</html>
